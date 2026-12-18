@@ -26,4 +26,17 @@ class DatabaseConfig(BaseSettings):
         )
 
 
+class CohereConfig(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        env_prefix="COHERE_",
+        extra="ignore",
+    )
+
+    api_key: str
+    model: str = "command-r-08-2024"
+
+
 db_config = DatabaseConfig()
+cohere_config = CohereConfig()
