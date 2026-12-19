@@ -8,3 +8,5 @@ class DocumentType(str, Enum):
 
 class DocumentStatus(str, Enum):
     CREATED = "CREATED"
+    CONTENT_PARSING = "CONTENT_PARSING"
+    CONTENT_PARSED = "CONTENT_PARSED"
