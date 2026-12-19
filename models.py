@@ -113,7 +113,7 @@ class Odluka(Base):
         UUID(as_uuid=True),
         ForeignKey("documents.id", ondelete="CASCADE"),
         nullable=False,
-        unique=True,
+        index=True,
     )
 
     dnevni_red_id: Mapped[uuid.UUID | None] = mapped_column(
