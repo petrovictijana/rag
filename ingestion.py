@@ -1,7 +1,6 @@
 import re
 import hashlib
 from pathlib import Path
-from datetime import datetime
 
 from sqlalchemy import select
 from langchain_community.document_loaders import PyPDFLoader
@@ -79,14 +78,6 @@ def parse_odluke(content: str) -> list[dict]:
     return odluke
 
 
-def _parse_date(value: str | None):
-    return datetime.strptime(value, "%d.%m.%Y").date() if value else None
-
-
-def _parse_time(value: str | None):
-    return datetime.strptime(value, "%H:%M").time() if value else None
-
-
 def _extract_potpisnik(content: str) -> str | None:
     potpisnici = re.findall(r"((?:Проф\.|Ванр\. проф\.|Доц\.|Др|Мр)[^\n]*)", content)
     return re.sub(r"\s+", " ", potpisnici[-1]).strip() if potpisnici else None
@@ -141,8 +132,8 @@ def process_dnevni_red(document: Document) -> DnevniRed:
     dnevni_red = DnevniRed(
         document_id=document.id,
         dan=sednica.dan,
-        datum_sednice=_parse_date(sednica.datum),
-        vreme_sednice=_parse_time(sednica.vreme),
+        datum_sednice=sednica.datum,
+        vreme_sednice=sednica.vreme,
         sala=sednica.sala,
         institut=sednica.institut,
         potpisnik=_extract_potpisnik(content),
@@ -176,7 +167,7 @@ def process_odluke(document: Document) -> list[Odluka]:
         odluka = Odluka(
             document_id=document.id,
             broj=stavka["broj"],
-            datum=_parse_date(stavka["datum"]),
+            datum=stavka["datum"],
             potpisnik=stavka["potpisnik"],
             content=stavka["content"],
         )
