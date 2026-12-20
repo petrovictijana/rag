@@ -3,12 +3,12 @@ import hashlib
 from pathlib import Path
 
 from sqlalchemy import select
-from langchain_community.document_loaders import PyPDFLoader
 
 from db import get_session
 from enums import DocumentType, DocumentStatus
 from models import Document, DnevniRed, Odluka
 from sednica_utils import extract_sednica_info
+from pdf_ocr_loader import load_text
 
 
 def compute_hash(file_path: str) -> str:
@@ -25,15 +25,20 @@ def detect_type(file_name: str) -> DocumentType:
     return DocumentType.ODLUKE
 
 
-def load_text(file_path: str) -> str:
-    pages = PyPDFLoader(file_path=file_path).load()
-    content = "\n".join(page.page_content for page in pages)
-    return re.sub(r"[\x00-\x09\x0b-\x1f]", " ", content)
+_DNEVNI_RED_BLOK = re.compile(r"Д\s*Н\s*Е\s*В\s*Н\s*И\s*Р\s*Е\s*Д(.*?)Седница", re.S)
+_TACKA_START = re.compile(r"^\s*(?:\d+\s*[.:)]|[·•—–-])\s+")
 
 
 def parse_tacke(content: str) -> dict[str, str]:
-    parovi = re.findall(r"(?ms)^\s*(\d+)\.\s+(.*?)(?=^\s*\d+\.\s|\Z)", content)
-    return {broj: re.sub(r"\s+", " ", tekst).strip() for broj, tekst in parovi}
+    blok = _DNEVNI_RED_BLOK.search(content)
+    region = blok.group(1) if blok else content
+    tacke: list[str] = []
+    for linija in region.splitlines():
+        if _TACKA_START.match(linija):
+            tacke.append(_TACKA_START.sub("", linija).strip())
+        elif tacke and linija.strip():
+            tacke[-1] = f"{tacke[-1]} {linija.strip()}"
+    return {str(i): re.sub(r"\s+", " ", t).strip() for i, t in enumerate(tacke, 1)}
 
 
 # Sidro = zaglavlje odluke. [\s\S]{0,40}? toleriše \x03 i varijabilne razmake koje
@@ -191,7 +196,9 @@ def process_odluke(document: Document) -> list[Odluka]:
 def run(file_path: str):
     document = ingest(file_path)
     if document.type == DocumentType.DNEVNI_RED:
-        return process_dnevni_red(document)
+        process_dnevni_red(document)
+        return document.id
     if document.type == DocumentType.ODLUKE:
-        return process_odluke(document)
+        process_odluke(document)
+        return document.id
     raise NotImplementedError(f"obrada za tip {document.type} nije implementirana")

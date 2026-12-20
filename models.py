@@ -6,7 +6,7 @@ from sqlalchemy.dialects.postgresql import UUID, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 from pgvector.sqlalchemy import Vector
 
-from enums import DocumentType, DocumentStatus
+from enums import DocumentType, DocumentStatus, ChunkSekcija
 
 
 class Base(DeclarativeBase):
@@ -170,6 +170,10 @@ class Chunk(Base):
         SAEnum(DocumentType, native_enum=False, length=64), nullable=False
     )
     entity_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+
+    sekcija: Mapped[ChunkSekcija] = mapped_column(
+        SAEnum(ChunkSekcija, native_enum=False, length=32), nullable=False
+    )
 
     redni_broj: Mapped[int] = mapped_column(Integer, nullable=False)
 

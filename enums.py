@@ -10,3 +10,11 @@ class DocumentStatus(str, Enum):
     CREATED = "CREATED"
     CONTENT_PARSING = "CONTENT_PARSING"
     CONTENT_PARSED = "CONTENT_PARSED"
+
+
+class ChunkSekcija(str, Enum):
+    SEDNICA = "sednica"
+    TACKA = "tacka"
+    UVOD = "uvod"
+    ODLUKA = "odluka"
+    OBRAZLOZENJE = "obrazlozenje"
